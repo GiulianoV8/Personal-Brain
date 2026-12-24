@@ -55,6 +55,7 @@ const motion=document.querySelector('#motion');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 atlas.classList.add('js');
 let frozen=reduced.matches,stop='overview',group='',nowCam=[...cameras.overview],toCam=[...nowCam],fromCam=[...nowCam],start=0,running=0;
+let manualYaw=0,manualPitch=0,drag=null;
 let w=0,h=0;
 const clips=[...document.querySelectorAll('video')];
 const visibleClips=new Set();
@@ -133,6 +134,26 @@ function setMotion(){clips.forEach(syncClip);motion.textContent=frozen?'Resume m
 motion.addEventListener('click',()=>{frozen=!frozen;setMotion();});
 reduced.addEventListener('change',ev=>{frozen=ev.matches;setMotion();});
 stage.classList.add('ready');document.querySelector('.controls').hidden=false;pinContainer.hidden=false;setMotion();
+stage.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;
+ e.preventDefault();stage.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:manualYaw,pitch:manualPitch};
+ stage.classList.add('dragging');
+});
+stage.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ e.preventDefault();
+ manualYaw=drag.yaw+(e.clientX-drag.x)*.006;
+ manualPitch=Math.max(-1.2,Math.min(1.2,drag.pitch+(e.clientY-drag.y)*.005));
+ kick();
+});
+function endDrag(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+ drag=null;stage.classList.remove('dragging');
+}
+stage.addEventListener('pointerup',endDrag);
+stage.addEventListener('pointercancel',endDrag);
 const PI=Math.PI, TAU=2*PI;
 const [vertices,faces]=brainMesh;
 const tones=Array.from({length:64},(_,i)=>[
@@ -150,7 +171,8 @@ function render(t){
  const x=frozen?1:Math.max(0,Math.min(1,(t-start)/1500));
  const ease=x*x*(3-2*x);
  nowCam=fromCam.map((a,i)=>a+(toCam[i]-a)*ease);
- const [yaw,pitch,tx,ty,tz,zoom]=nowCam, drift=frozen?0:.16*Math.sin(t/6500);
+ const [yawBase,pitchBase,tx,ty,tz,zoom]=nowCam;
+ const yaw=yawBase+manualYaw,pitch=pitchBase+manualPitch,drift=frozen?0:.16*Math.sin(t/6500);
  const c=Math.cos(yaw+drift),s=Math.sin(yaw+drift),cp=Math.cos(pitch),sp=Math.sin(pitch);
 
  const flight=Math.max(0,Math.min(1,(zoom-1)/.30));
