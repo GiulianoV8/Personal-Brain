@@ -56,6 +56,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 atlas.classList.add('js');
 let frozen=reduced.matches,stop='overview',group='',nowCam=[...cameras.overview],toCam=[...nowCam],fromCam=[...nowCam],start=0,running=0;
 let manualYaw=0,manualPitch=0,drag=null;
+let faceOrder=[];
 let w=0,h=0;
 const clips=[...document.querySelectorAll('video')];
 const visibleClips=new Set();
@@ -185,12 +186,15 @@ function render(t){
  ctx.clearRect(0,0,w,h);
  const screen=vertices.map(project);
  const wave=frozen?0:t*.00055;
- const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.21);
- glow.addColorStop(0,'#f5702057');glow.addColorStop(1,'#f5702000');
- ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ if(!drag){
+  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.21);
+  glow.addColorStop(0,'#f5702057');glow.addColorStop(1,'#f5702000');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ }
  // Draw distant facets first so the near surface hides the reverse mesh.
  const depth=faces.map(([a,b,c])=>screen[a][2]+screen[b][2]+screen[c][2]);
- const order=faces.map((_,i)=>i).sort((a,b)=>depth[a]-depth[b]);
+ const order=drag?faceOrder:faces.map((_,i)=>i).sort((a,b)=>depth[a]-depth[b]);
+ if(!drag)faceOrder=order;
  ctx.lineJoin='round';
  for(const i of order){
    const [a,b,c]=faces[i],A=screen[a],B=screen[b],C=screen[c];
@@ -200,10 +204,12 @@ function render(t){
    const level=Math.max(0,Math.min(63,Math.floor(21+depth[i]*6+y*15+light*12)));
    ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(C[0],C[1]);ctx.closePath();
    ctx.fillStyle=tones[level][0];ctx.fill();
-   ctx.strokeStyle=hot?'#fff0d6':tones[level][1];ctx.lineWidth=hot?1.25:.72;
-   if(hot){ctx.shadowColor='#ff742b';ctx.shadowBlur=9;}
-   ctx.stroke();
-   if(hot)ctx.shadowBlur=0;
+   if(!drag){
+    ctx.strokeStyle=hot?'#fff0d6':tones[level][1];ctx.lineWidth=hot?1.25:.72;
+    if(hot){ctx.shadowColor='#ff742b';ctx.shadowBlur=9;}
+    ctx.stroke();
+    if(hot)ctx.shadowBlur=0;
+   }
  }
  for(const pin of pins){
    if(pin.hidden)continue;
