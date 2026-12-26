@@ -57,6 +57,11 @@ atlas.classList.add('js');
 let frozen=reduced.matches,stop='overview',group='',nowCam=[...cameras.overview],toCam=[...nowCam],fromCam=[...nowCam],start=0,running=0;
 let manualYaw=0,manualPitch=0,drag=null;
 let faceOrder=[];
+const festive=(()=>{const date=new Date(),month=date.getMonth(),day=date.getDate();return month===11||month===0&&day<=5})();
+const snowflakes=Array.from({length:72},()=>({
+ x:Math.random(),y:Math.random(),r:.8+Math.random()*1.7,
+ speed:.55+Math.random()*1.2,drift:.12+Math.random()*.35
+}));
 let w=0,h=0;
 const clips=[...document.querySelectorAll('video')];
 const visibleClips=new Set();
@@ -186,6 +191,15 @@ function render(t){
  ctx.clearRect(0,0,w,h);
  const screen=vertices.map(project);
  const wave=frozen?0:t*.00055;
+ if(festive){
+  const snowTime=frozen?0:t;
+  ctx.fillStyle='rgba(255,255,255,.72)';
+  for(const [i,flake] of snowflakes.entries()){
+   const x=(flake.x+Math.sin(snowTime*.00016+i)*flake.drift*.03)%1;
+   const y=(flake.y+snowTime*.00001*flake.speed)%1;
+   ctx.beginPath();ctx.arc(x*w,y*h,flake.r,0,TAU);ctx.fill();
+  }
+ }
  if(!drag){
   const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.21);
   glow.addColorStop(0,'#f5702057');glow.addColorStop(1,'#f5702000');
